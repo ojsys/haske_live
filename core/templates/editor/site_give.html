@@ -73,6 +73,14 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-h
 .item-meta{font-size:.75rem;color:var(--text-muted)}
 .account-editor{background:var(--surface-3);border:1px solid var(--border-2);border-radius:var(--radius);padding:1.25rem;margin-top:.5rem;display:none}
 .account-editor.open{display:block}
+.color-field{display:flex;gap:.5rem;align-items:center}
+.color-field input[type=color]{width:44px;height:38px;padding:2px;border-radius:8px;cursor:pointer;flex-shrink:0}
+.color-presets{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.5rem}
+.color-presets button{border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:.2rem .6rem;font-size:.7rem;color:#fff;cursor:pointer;font-weight:600}
+.logo-thumb{width:40px;height:40px;object-fit:contain;background:#fff;border-radius:8px;padding:3px}
+.bank-preview{margin-top:.75rem;border-radius:12px;overflow:hidden;background:#fff;max-width:320px}
+.bank-preview .bp-hd{padding:.7rem 1rem;color:#fff;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.bank-preview .bp-bd{padding:.6rem 1rem;font-weight:700}
 .toast{position:fixed;bottom:1.75rem;right:1.75rem;background:var(--surface-2);border:1px solid var(--border-2);border-radius:9px;padding:.8rem 1.2rem;font-size:.82rem;z-index:1000;display:flex;align-items:center;gap:.5rem;transform:translateY(80px);opacity:0;transition:all .3s;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .toast.show{transform:translateY(0);opacity:1}
 .toast.success{border-color:rgba(29,106,74,.5);color:var(--green-light)}
@@ -158,10 +166,11 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-h
           <button class="btn btn-gold btn-sm" onclick="addAccount()"><i class="fas fa-plus"></i> Add Account</button>
         </div>
         <div class="section-card-body">
+          <p class="img-hint" style="margin-bottom:1rem">Each card uses its bank's brand colour. Open an account to set its colour and logo.</p>
           <div class="item-list" id="accounts-list">
             {% for account in accounts %}
             <div class="item-row" id="account-row-{{ account.id }}">
-              <div class="item-icon"><i class="fas fa-university"></i></div>
+              <div class="item-icon" style="background:{{ account.brand_color }};color:#fff">{% if account.logo %}<img src="{{ account.logo.url }}" class="logo-thumb" alt="">{% else %}<i class="fas fa-university"></i>{% endif %}</div>
               <div class="item-row-body">
                 <div class="item-title">{{ account.bank_name|default:"(No bank name)" }}</div>
                 <div class="item-meta">{{ account.account_name|default:"—" }} &bull; {{ account.account_number|default:"—" }}</div>
@@ -172,8 +181,9 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-h
                   </div>
                   <div class="fgroup-row">
                     <div class="fgroup"><label>Account Number</label><input type="text" id="a{{ account.id }}-account_number" value="{{ account.account_number|default:'' }}"></div>
-                    <div class="fgroup"><label>Description / Notes</label><input type="text" id="a{{ account.id }}-description" value="{{ account.description|default:'' }}"></div>
+                    <div class="fgroup"><label>Card Header Label</label><input type="text" id="a{{ account.id }}-description" value="{{ account.description|default:'' }}" placeholder="e.g. Naira Account"></div>
                   </div>
+                  <div class="brand-fields" data-id="{{ account.id }}" data-color="{{ account.brand_color }}" data-order="{{ account.order }}" data-logo="{% if account.logo %}{{ account.logo.url }}{% endif %}"></div>
                   <div style="display:flex;gap:.5rem;margin-top:.5rem">
                     <button class="btn btn-gold btn-sm" onclick="saveAccount({{ account.id }})"><i class="fas fa-save"></i> Save</button>
                     <button class="btn btn-danger btn-sm" onclick="deleteAccount({{ account.id }})"><i class="fas fa-trash"></i> Delete</button>
@@ -187,6 +197,20 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-h
             {% empty %}
             <p style="color:var(--text-muted);font-size:.85rem">No bank accounts yet. Click "Add Account" to create one.</p>
             {% endfor %}
+          </div>
+        </div>
+      </div>
+      <div class="section-card" style="margin-top:1.5rem">
+        <div class="section-card-header">
+          <h2><i class="fas fa-address-book"></i> Transfer Contact Info</h2>
+          <button class="btn btn-gold btn-sm" onclick="saveContact()"><i class="fas fa-save"></i> Save</button>
+        </div>
+        <div class="section-card-body">
+          <p class="img-hint" style="margin-bottom:1rem">Shown below the bank cards. Leave a field empty to hide it.</p>
+          <div class="fgroup"><label>Message</label><input type="text" id="pg-contact_note" value="{{ page.contact_note|default:'' }}" placeholder="After transferring, please send your name and amount to"></div>
+          <div class="fgroup-row">
+            <div class="fgroup"><label>Email</label><input type="text" id="pg-contact_email" value="{{ page.contact_email|default:'' }}"></div>
+            <div class="fgroup"><label>Phone</label><input type="text" id="pg-contact_phone" value="{{ page.contact_phone|default:'' }}"></div>
           </div>
         </div>
       </div>
@@ -220,6 +244,47 @@ function savePage() {
     .catch(() => toast('Save failed', 'error'));
 }
 
+function saveContact() {
+  const fd = new FormData();
+  ['contact_note','contact_email','contact_phone'].forEach(f => fd.append(f, document.getElementById(`pg-${f}`).value));
+  fetch('/editor/api/site/give/save/', { method:'POST', headers:{'X-CSRFToken':CSRF}, body:fd })
+    .then(r => r.json()).then(() => toast('Contact info saved'))
+    .catch(() => toast('Save failed', 'error'));
+}
+
+const BANK_PRESETS = {{ bank_presets_json|safe }};
+
+function brandFields(id, color, order, logoUrl) {
+  return `
+  <div class="fgroup-row">
+    <div class="fgroup"><label>Brand Colour</label>
+      <div class="color-field">
+        <input type="color" id="a${id}-brand_color_picker" value="${color}" oninput="setBrandColor(${id}, this.value)">
+        <input type="text" id="a${id}-brand_color" value="${color}" maxlength="7" oninput="if(/^#[0-9a-fA-F]{6}$/.test(this.value)) setBrandColor(${id}, this.value)">
+      </div>
+      <div class="color-presets">${BANK_PRESETS.map(p => `<button type="button" style="background:${p.color}" onclick="setBrandColor(${id}, '${p.color}')">${p.name}</button>`).join('')}</div>
+    </div>
+    <div class="fgroup"><label>Bank Logo</label>
+      <input type="file" id="a${id}-logo" accept="image/*">
+      <p class="img-hint" id="a${id}-logo-hint">${logoUrl ? `Current: <img src="${logoUrl}" class="logo-thumb" style="vertical-align:middle"> <label style="display:inline"><input type="checkbox" id="a${id}-remove_logo"> Remove</label>` : 'No logo — a bank icon is shown instead.'}</p>
+      <label style="margin-top:.75rem">Display Order</label>
+      <input type="number" min="0" id="a${id}-order" value="${order}">
+    </div>
+  </div>
+  <div class="bank-preview"><div class="bp-hd" id="a${id}-preview-hd" style="background:${color}">Preview header</div><div class="bp-bd" id="a${id}-preview-bd" style="color:${color}">Bank name</div></div>`;
+}
+
+function setBrandColor(id, color) {
+  document.getElementById(`a${id}-brand_color`).value = color;
+  document.getElementById(`a${id}-brand_color_picker`).value = color;
+  document.getElementById(`a${id}-preview-hd`).style.background = color;
+  document.getElementById(`a${id}-preview-bd`).style.color = color;
+}
+
+document.querySelectorAll('.brand-fields').forEach(el => {
+  el.innerHTML = brandFields(el.dataset.id, el.dataset.color, el.dataset.order, el.dataset.logo);
+});
+
 function toggleAccountEditor(id) {
   document.getElementById(`account-editor-${id}`).classList.toggle('open');
 }
@@ -238,7 +303,7 @@ function addAccount() {
 function buildAccountRow(d) {
   return `
   <div class="item-row" id="account-row-${d.id}">
-    <div class="item-icon"><i class="fas fa-university"></i></div>
+    <div class="item-icon" style="background:${d.brand_color || '#0b2545'};color:#fff"><i class="fas fa-university"></i></div>
     <div class="item-row-body">
       <div class="item-title">${d.bank_name||'(No bank name)'}</div>
       <div class="item-meta">${d.account_name||'—'} &bull; ${d.account_number||'—'}</div>
@@ -249,8 +314,9 @@ function buildAccountRow(d) {
         </div>
         <div class="fgroup-row">
           <div class="fgroup"><label>Account Number</label><input type="text" id="a${d.id}-account_number" value="${d.account_number||''}"></div>
-          <div class="fgroup"><label>Description / Notes</label><input type="text" id="a${d.id}-description" value="${d.description||''}"></div>
+          <div class="fgroup"><label>Card Header Label</label><input type="text" id="a${d.id}-description" value="${d.description||''}" placeholder="e.g. Naira Account"></div>
         </div>
+        ${brandFields(d.id, d.brand_color || '#0b2545', d.order || 0, d.logo_url || '')}
         <div style="display:flex;gap:.5rem;margin-top:.5rem">
           <button class="btn btn-gold btn-sm" onclick="saveAccount(${d.id})"><i class="fas fa-save"></i> Save</button>
           <button class="btn btn-danger btn-sm" onclick="deleteAccount(${d.id})"><i class="fas fa-trash"></i> Delete</button>
@@ -265,13 +331,25 @@ function buildAccountRow(d) {
 
 function saveAccount(id) {
   const fd = new FormData();
-  ['bank_name','account_name','account_number','description'].forEach(f => {
+  ['bank_name','account_name','account_number','description','brand_color','order'].forEach(f => {
     const el = document.getElementById(`a${id}-${f}`);
     if (el) fd.append(f, el.value);
   });
+  const logo = document.getElementById(`a${id}-logo`);
+  if (logo && logo.files[0]) fd.append('logo', logo.files[0]);
+  const rm = document.getElementById(`a${id}-remove_logo`);
+  if (rm && rm.checked) fd.append('remove_logo', '1');
   fetch(`/editor/api/site/bank-accounts/${id}/save/`, { method:'POST', headers:{'X-CSRFToken':CSRF}, body:fd })
-    .then(r => r.json())
-    .then(() => {
+    .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+    .then(res => {
+      const color = document.getElementById(`a${id}-brand_color`).value;
+      const icon = document.querySelector(`#account-row-${id} .item-icon`);
+      icon.style.background = color;
+      icon.innerHTML = res.logo_url ? `<img src="${res.logo_url}" class="logo-thumb" alt="">` : '<i class="fas fa-university"></i>';
+      document.getElementById(`a${id}-logo-hint`).innerHTML = res.logo_url
+        ? `Current: <img src="${res.logo_url}" class="logo-thumb" style="vertical-align:middle"> <label style="display:inline"><input type="checkbox" id="a${id}-remove_logo"> Remove</label>`
+        : 'No logo — a bank icon is shown instead.';
+      if (logo) logo.value = '';
       const row = document.getElementById(`account-row-${id}`);
       const bankName = document.getElementById(`a${id}-bank_name`).value || '(No bank name)';
       const accName = document.getElementById(`a${id}-account_name`).value || '—';

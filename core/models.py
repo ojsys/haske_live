@@ -593,6 +593,9 @@ class DonationPage(BaseAuditModel):
     header_image = models.ImageField(upload_to='donations/')
     description = models.TextField()
     bank_name = models.CharField(max_length=100, default="Zenith Bank Plc.")
+    contact_note = models.CharField(max_length=255, blank=True, default="After transferring, please send your name and amount to")
+    contact_email = models.CharField(max_length=150, blank=True, default="info@lightoflifeafrica.org")
+    contact_phone = models.CharField(max_length=50, blank=True, default="+234 816 480 7904")
     
     class Meta:
         verbose_name = "Donation Page"
@@ -606,7 +609,13 @@ class BankAccount(BaseAuditModel):
     account_name = models.CharField(max_length=100, null=True, blank=True)
     account_number = models.CharField(max_length=20, null=True, blank=True)
     description = models.CharField(max_length=100, null=True, blank=True)  # e.g., "MAIN ACCOUNT", "HUMANITARIAN"
-    
+    brand_color = models.CharField(max_length=7, default="#0b2545", help_text="Bank's brand colour as hex, e.g. #D50000")
+    logo = models.ImageField(upload_to='donations/bank_logos/', null=True, blank=True)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['order', 'id']
+
     def __str__(self):
         return f"{self.account_number} - {self.description}"
 

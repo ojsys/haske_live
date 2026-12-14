@@ -105,32 +105,53 @@
     <div class="row g-4 justify-content-center mt-2">
       {% for account in bank_accounts %}
       <div class="col-md-6 col-lg-4" data-animate data-animate-delay="{{ forloop.counter }}">
-        <div class="give-bank-card">
+        <div class="give-bank-card" style="--bank: {{ account.brand_color|default:'#0b2545' }};">
           <div class="gbc-header">
-            <div class="gbc-bank-icon"><i class="fas fa-university"></i></div>
-            <div class="gbc-type">{{ account.description|default:"Bank Account" }}</div>
+            <div class="gbc-bank-icon">
+              {% if account.logo %}<img src="{{ account.logo.url }}" alt="{{ account.bank_name }} logo">{% else %}<i class="fas fa-university"></i>{% endif %}
+            </div>
+            <div class="gbc-type">
+              <span>{{ account.bank_name|default:"Bank" }}</span>
+              {% if account.description %}<span>{{ account.description }}</span>{% endif %}
+            </div>
           </div>
           <div class="gbc-body">
             <div class="gbc-bank">{{ account.bank_name|default:"Bank" }}</div>
             <div class="gbc-number">{{ account.account_number }}</div>
             <div class="gbc-name">{{ account.account_name }}</div>
           </div>
-          <button class="gbc-copy" onclick="navigator.clipboard.writeText('{{ account.account_number }}');this.innerHTML='<i class=\'fas fa-check\'></i> Copied!'">
+          <button type="button" class="gbc-copy" data-number="{{ account.account_number }}">
             <i class="fas fa-copy"></i> Copy Number
           </button>
         </div>
       </div>
       {% endfor %}
     </div>
+    {% if page and page.contact_email or page and page.contact_phone %}
     <div class="text-center mt-5" data-animate>
       <div class="give-bank-note">
         <i class="fas fa-info-circle"></i>
-        After transferring, please send your name and amount to <strong>info@lightoflifeafrica.org</strong> or call <strong>+234 816 480 7904</strong>
+        {{ page.contact_note }}
+        {% if page.contact_email %}<a href="mailto:{{ page.contact_email }}"><strong>{{ page.contact_email }}</strong></a>{% endif %}
+        {% if page.contact_email and page.contact_phone %} or call {% elif page.contact_phone %} call {% endif %}
+        {% if page.contact_phone %}<a href="tel:{{ page.contact_phone|cut:' ' }}"><strong>{{ page.contact_phone }}</strong></a>{% endif %}
       </div>
     </div>
+    {% endif %}
   </div>
 </section>
 {% endif %}
+
+<script>
+document.querySelectorAll('.gbc-copy').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    navigator.clipboard.writeText(btn.dataset.number).then(function () {
+      btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+      setTimeout(function () { btn.innerHTML = '<i class="fas fa-copy"></i> Copy Number'; }, 2000);
+    });
+  });
+});
+</script>
 
 <!-- CTA -->
 <section class="about-cta-section">

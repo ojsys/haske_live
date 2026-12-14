@@ -910,11 +910,28 @@ def editor_site_volunteer_save(request):
 #  Give / Donate
 # ---------------------------------------------------------------
 
+# Quick-pick brand colours for common Nigerian banks (admin can still pick any colour)
+BANK_BRAND_PRESETS = [
+    {'name': 'Zenith', 'color': '#E30613'},
+    {'name': 'Access', 'color': '#003B7A'},
+    {'name': 'GTBank', 'color': '#E04E1B'},
+    {'name': 'First Bank', 'color': '#003B65'},
+    {'name': 'UBA', 'color': '#D42E12'},
+    {'name': 'Fidelity', 'color': '#1B1464'},
+    {'name': 'Stanbic', 'color': '#0033A1'},
+    {'name': 'Union', 'color': '#00AEEF'},
+    {'name': 'Wema', 'color': '#990D81'},
+    {'name': 'Opay', 'color': '#1DCF9F'},
+    {'name': 'Moniepoint', 'color': '#0357EE'},
+]
+
+
 @staff_required
 def editor_site_give(request):
     return render(request, 'editor/site_give.html', {
         'page':     DonationPage.objects.first(),
         'accounts': list(BankAccount.objects.all()),
+        'bank_presets_json': json.dumps(BANK_BRAND_PRESETS),
     })
 
 
@@ -923,7 +940,7 @@ def editor_site_give(request):
 def editor_site_give_save(request):
     page = DonationPage.objects.first() or DonationPage()
     d = request.POST
-    for f in ['title', 'description', 'bank_name']:
+    for f in ['title', 'description', 'bank_name', 'contact_note', 'contact_email', 'contact_phone']:
         if f in d:
             setattr(page, f, d[f])
     if 'header_image' in request.FILES:
@@ -941,6 +958,7 @@ def editor_bank_account_add(request):
         'account_name': account.account_name or '',
         'account_number': account.account_number or '',
         'description': account.description or '',
+        'brand_color': account.brand_color, 'logo_url': '',
     })
 
 
@@ -952,8 +970,22 @@ def editor_bank_account_save(request, account_id):
     for f in ['bank_name', 'account_name', 'account_number', 'description']:
         if f in d:
             setattr(account, f, d[f])
+    if 'brand_color' in d:
+        color = d['brand_color'].strip()
+        if not re.fullmatch(r'#[0-9a-fA-F]{6}', color):
+            return JsonResponse({'status': 'error', 'message': 'Invalid colour'}, status=400)
+        account.brand_color = color
+    if 'order' in d:
+        try:
+            account.order = max(0, int(d['order']))
+        except ValueError:
+            pass
+    if d.get('remove_logo') == '1':
+        account.logo = None
+    if 'logo' in request.FILES:
+        account.logo = request.FILES['logo']
     account.save()
-    return JsonResponse({'status': 'ok'})
+    return JsonResponse({'status': 'ok', 'logo_url': account.logo.url if account.logo else ''})
 
 
 @staff_required

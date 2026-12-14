@@ -407,10 +407,10 @@ class DonationPageAdmin(AuditAdminMixin):
 
 @admin.register(BankAccount)
 class BankAccountAdmin(AuditAdminMixin):
-    list_display = ('account_name', 'account_number', 'description')
-    list_editable = ('account_number', 'description')
+    list_display = ('bank_name', 'account_name', 'account_number', 'description', 'brand_color', 'order')
+    list_editable = ('account_number', 'description', 'brand_color', 'order')
     search_fields = ('account_name', 'account_number')
-    ordering = ('account_name',)
+    ordering = ('order', 'id')
 
 
 # ============================================================
