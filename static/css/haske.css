@@ -1066,9 +1066,14 @@ select.form-control {
 }
 
 .footer-logo img {
-  height: 48px;
+  display: block;
+  height: 64px;
   width: auto;
-  filter: brightness(0) invert(1);
+  max-width: 100%;
+  object-fit: contain;
+  background: var(--white);
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--radius-md, 8px);
   margin-bottom: 1rem;
 }
 .footer-logo .wordmark {
