@@ -595,7 +595,9 @@ class DonationPage(BaseAuditModel):
     bank_name = models.CharField(max_length=100, default="Zenith Bank Plc.")
     contact_note = models.CharField(max_length=255, blank=True, default="After transferring, please send your name and amount to")
     contact_email = models.CharField(max_length=150, blank=True, default="info@lightoflifeafrica.org")
+    contact_phone_label = models.CharField(max_length=100, blank=True, default="or call", help_text="Text before the phone number, e.g. 'or call' or 'or WhatsApp'")
     contact_phone = models.CharField(max_length=50, blank=True, default="+234 816 480 7904")
+    contact_phone_whatsapp = models.BooleanField(default=False, help_text="Link the number to WhatsApp chat instead of a phone call")
     
     class Meta:
         verbose_name = "Donation Page"

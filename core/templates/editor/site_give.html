@@ -208,10 +208,12 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-h
         <div class="section-card-body">
           <p class="img-hint" style="margin-bottom:1rem">Shown below the bank cards. Leave a field empty to hide it.</p>
           <div class="fgroup"><label>Message</label><input type="text" id="pg-contact_note" value="{{ page.contact_note|default:'' }}" placeholder="After transferring, please send your name and amount to"></div>
+          <div class="fgroup"><label>Email</label><input type="text" id="pg-contact_email" value="{{ page.contact_email|default:'' }}"></div>
           <div class="fgroup-row">
-            <div class="fgroup"><label>Email</label><input type="text" id="pg-contact_email" value="{{ page.contact_email|default:'' }}"></div>
-            <div class="fgroup"><label>Phone</label><input type="text" id="pg-contact_phone" value="{{ page.contact_phone|default:'' }}"></div>
+            <div class="fgroup"><label>Text Before Phone</label><input type="text" id="pg-contact_phone_label" value="{{ page.contact_phone_label|default:'' }}" placeholder="e.g. or call / or WhatsApp"></div>
+            <div class="fgroup"><label>Phone</label><input type="text" id="pg-contact_phone" value="{{ page.contact_phone|default:'' }}" placeholder="+234 816 480 7904"></div>
           </div>
+          <div class="fgroup"><label style="display:flex;align-items:center;gap:.5rem;cursor:pointer"><input type="checkbox" id="pg-contact_phone_whatsapp" style="width:auto" {% if page.contact_phone_whatsapp %}checked{% endif %}> WhatsApp only — tapping the number opens a WhatsApp chat instead of a phone call</label></div>
         </div>
       </div>
     </div>
@@ -246,7 +248,8 @@ function savePage() {
 
 function saveContact() {
   const fd = new FormData();
-  ['contact_note','contact_email','contact_phone'].forEach(f => fd.append(f, document.getElementById(`pg-${f}`).value));
+  ['contact_note','contact_email','contact_phone_label','contact_phone'].forEach(f => fd.append(f, document.getElementById(`pg-${f}`).value));
+  fd.append('contact_phone_whatsapp', document.getElementById('pg-contact_phone_whatsapp').checked ? '1' : '0');
   fetch('/editor/api/site/give/save/', { method:'POST', headers:{'X-CSRFToken':CSRF}, body:fd })
     .then(r => r.json()).then(() => toast('Contact info saved'))
     .catch(() => toast('Save failed', 'error'));

@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Page Not Found{% endblock %}
+
+{% block content %}
+<section class="error-page">
+  <div class="container">
+    <div class="error-page-inner">
+      <div class="error-code">404</div>
+      <h1>Page Not Found</h1>
+      <p>The page you're looking for may have been moved, renamed, or no longer exists.</p>
+      <div class="error-actions">
+        <a href="{% url 'home' %}" class="btn btn-primary btn-lg"><i class="fas fa-home"></i> Back to Home</a>
+        <a href="{% url 'contact' %}" class="btn btn-outline-navy btn-lg"><i class="fas fa-envelope"></i> Contact Us</a>
+      </div>
+      <blockquote class="error-verse">"Your word is a lamp to my feet and a light to my path." <cite>— Psalm 119:105</cite></blockquote>
+    </div>
+  </div>
+</section>
+{% endblock %}

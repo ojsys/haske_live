@@ -940,9 +940,11 @@ def editor_site_give(request):
 def editor_site_give_save(request):
     page = DonationPage.objects.first() or DonationPage()
     d = request.POST
-    for f in ['title', 'description', 'bank_name', 'contact_note', 'contact_email', 'contact_phone']:
+    for f in ['title', 'description', 'bank_name', 'contact_note', 'contact_email', 'contact_phone_label', 'contact_phone']:
         if f in d:
             setattr(page, f, d[f])
+    if 'contact_phone_whatsapp' in d:
+        page.contact_phone_whatsapp = d['contact_phone_whatsapp'] == '1'
     if 'header_image' in request.FILES:
         page.header_image = request.FILES['header_image']
     page.save()

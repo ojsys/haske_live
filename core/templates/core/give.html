@@ -133,8 +133,14 @@
         <i class="fas fa-info-circle"></i>
         {{ page.contact_note }}
         {% if page.contact_email %}<a href="mailto:{{ page.contact_email }}"><strong>{{ page.contact_email }}</strong></a>{% endif %}
-        {% if page.contact_email and page.contact_phone %} or call {% elif page.contact_phone %} call {% endif %}
-        {% if page.contact_phone %}<a href="tel:{{ page.contact_phone|cut:' ' }}"><strong>{{ page.contact_phone }}</strong></a>{% endif %}
+        {% if page.contact_phone %}
+          {{ page.contact_phone_label }}
+          {% if page.contact_phone_whatsapp %}
+          <a href="https://wa.me/{{ page.contact_phone|cut:' '|cut:'+'|cut:'-'|cut:'('|cut:')' }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp give-wa-icon"></i><strong>{{ page.contact_phone }}</strong></a>
+          {% else %}
+          <a href="tel:{{ page.contact_phone|cut:' ' }}"><strong>{{ page.contact_phone }}</strong></a>
+          {% endif %}
+        {% endif %}
       </div>
     </div>
     {% endif %}
